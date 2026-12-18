@@ -27,7 +27,7 @@ public class Main extends Activity {
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.1 (github.com/shivam100-coder/NovaGPS-)");
+        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.2 (github.com/shivam100-coder/NovaGPS-)");
         web.addJavascriptInterface(new Bridge(),"Phone");
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
@@ -55,6 +55,44 @@ public class Main extends Activity {
     boolean mock(){return getSystemService(AppOpsManager.class).checkOpNoThrow("android:mock_location",android.os.Process.myUid(),getPackageName())==AppOpsManager.MODE_ALLOWED;}
     boolean gps(){return getSystemService(LocationManager.class).isProviderEnabled("gps");}
     boolean notif(){return Build.VERSION.SDK_INT<33||granted(POST_NOTIFICATIONS);}
+    void share(String cmd,String raw) throws JSONException {
+        JSONArray coordinates=new JSONArray(raw);
+        String url=Pin.link(coordinates.getDouble(0),coordinates.getDouble(1));
+        if(cmd.equals("preview")){
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+            return;
+        }
+        Intent intent=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,url);
+        if(!cmd.equals("other")){
+            intent.setPackage(cmd.equals("business")?"com.whatsapp.w4b":"com.whatsapp");
+            try{startActivity(intent);return;}
+            catch(ActivityNotFoundException ex){intent.setPackage(null);}
+        }
+        startActivity(Intent.createChooser(intent,"Share selected map pin"));
+    }
+
+    void testPoint(Engine engine){
+        if(engine==null || engine.track.points.length!=1){send("testResult","Start a single pin first.");return;}
+        if(!granted(ACCESS_FINE_LOCATION)){send("testResult","Allow precise location in App settings and retry.");return;}
+        final Track target=engine.track;
+        try{
+            com.google.android.gms.location.CurrentLocationRequest request=
+                new com.google.android.gms.location.CurrentLocationRequest.Builder()
+                    .setMaxUpdateAgeMillis(0).setDurationMillis(10000)
+                    .setPriority(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY).build();
+            com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(this)
+                .getCurrentLocation(request,null).addOnCompleteListener(task->{
+                    if(engine!=Engine.active || target!=engine.track){send("testResult","Pin changed. Test again.");return;}
+                    Location fix=task.isSuccessful()?task.getResult():null;
+                    if(fix==null){send("testResult","No fresh reading. Check Google Play services and retry.");return;}
+                    if(!fix.isFromMockProvider()){send("testResult","Non-mock location received. Your real location could be shared.");return;}
+                    float[] distance=new float[1];
+                    Location.distanceBetween(target.lat,target.lon,fix.getLatitude(),fix.getLongitude(),distance);
+                    send("testResult",String.format(Locale.US,"%s • %.1f m from pin. This checks Google Play services only.",
+                        distance[0]<=5?"Fresh mock match":"Different mock position",distance[0]));
+                });
+        }catch(RuntimeException | LinkageError ex){send("testResult","Test unavailable. Check Google Play services.");}
+    }
     public class Bridge{
         @JavascriptInterface public void poll(){runOnUiThread(()->{
             try{
@@ -71,6 +109,8 @@ public class Main extends Activity {
                 Intent service=new Intent(Main.this,Engine.class);
                 Engine e=Engine.active;
                 switch(cmd){
+                    case "whatsapp":case "business":case "other":case "preview":share(cmd,value);break;
+                    case "testPoint":testPoint(e);break;
                     case "loc":requestPermissions(new String[]{ACCESS_FINE_LOCATION,ACCESS_COARSE_LOCATION},1);break;
                     case "notify":if(!notif())requestPermissions(new String[]{POST_NOTIFICATIONS},2);break;
                     case "gps":startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));break;

@@ -1,0 +1,46 @@
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--no-sandbox'])
+ page=b.new_page(viewport={'width':360,'height':740})
+ page.set_default_timeout(2000)
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.route('https://test.local/**',lambda r:r.fulfill(path='out/assets/'+r.request.url.split('/')[-1]))
+ page.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(status=204))
+ page.add_init_script("""window.Phone={poll(){statusUpdate(JSON.stringify(this.st||{gps:true,mock:true,loc:true,notify:true}))},action(k,v){this[k]=v},session(){return this.start}}""")
+ page.goto('https://test.local/index.html')
+ try:
+  page.fill('#query','26.91741, 75.79000');page.click('form button')
+  page.click('#share')
+  for title,cmd in [('WhatsApp','whatsapp'),('WhatsApp Business','business'),('More apps','other'),('Preview in Maps','preview')]:
+   page.get_by_text(title,exact=True).click()
+   assert page.evaluate('JSON.parse(Phone.'+cmd+')')==[26.91741,75.79]
+  page.evaluate('dismiss()')
+  page.click('#route');page.fill('#query','26.95, 75.85');page.click('form button')
+  assert page.evaluate('cfg.points.length')==2
+  page.click('#options');page.get_by_text('Drive',exact=True).click();page.get_by_text('Apply settings').click()
+  assert page.evaluate('cfg.speed')==50
+  page.click('#start');page.evaluate('Phone.st={pos:[26.91,75.78],fused:"Accepted • Mock verified"};Phone.poll()');page.click('#options')
+  assert 'Mock verified' in page.inner_text('#googleState')
+  page.click('#start');page.evaluate('Phone.st=null;Phone.poll()')
+  page.evaluate('exportGpx();loadGpx(Phone.export)')
+  assert page.evaluate('cfg.points.length')==2
+  page.get_by_text('Save',exact=True).click();page.fill('#name','test');page.get_by_text('Save to device').click()
+  page.evaluate('library()');assert 'test' in page.inner_text('#panel')
+  page.evaluate('dismiss();setup();Phone.poll()')
+  page.evaluate('dismiss();cfg.route=false;cfg.points=[cfg.points[0]];draw();begin();Phone.st={pos:[26.91,75.78],fused:"Accepted • Mock verified"};Phone.poll()')
+  page.click('#testPoint')
+  assert page.evaluate("Phone.testPoint===''")
+  page.evaluate("testResult('Fresh mock match')")
+  assert 'Fresh mock match' in page.inner_text('#fresh')
+  page.evaluate('dismiss()')
+  page.click('#share')
+  page.evaluate("Phone.st.pos=[27,76];Phone.poll()")
+  page.get_by_text('WhatsApp',exact=True).click()
+  assert page.evaluate('JSON.parse(Phone.whatsapp)')==[26.91,75.78]
+  page.evaluate('dismiss()')
+  page.mouse.move(300,490);page.locator('#pad').hover();page.mouse.down();page.mouse.move(320,470);page.wait_for_timeout(430);page.mouse.up()
+  assert page.evaluate('!!Phone.move')
+  print('UI tests passed')
+ finally:print(errors);assert not errors

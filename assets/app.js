@@ -42,6 +42,7 @@ function render(){
  const g=$('googleState')
  g.textContent=live?(cfg.google===false?'Google mock mode off':'Google • '+(state.fused||'Connecting…')):(cfg.google===false?'GPS only':'GPS + Google Play services')
  g.className=live && !g.textContent.includes('Mock verified')?'warn':''
+ $('testPoint').hidden=!live||cfg.route
  $('modes').hidden=live;$('pad').hidden=!live||cfg.route
  $('setup').textContent=live?'● Live':state.loc&&state.gps&&state.mock?'✓ Ready':'Setup'
  $('coords').textContent=fmt(live?state.pos:cfg.points[cfg.points.length-1])
@@ -112,7 +113,7 @@ function options(){
  })
  item('Import GPX',()=>{dismiss();call('import')})
  item('Export current GPX',exportGpx)
- item('About NovaGPS',()=>show('NovaGPS 1.1','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
+ item('About NovaGPS',()=>show('NovaGPS 1.2','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
 }
 function exportGpx(){
  const xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="NovaGPS" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+cfg.points.map(([a,b])=>'<trkpt lat="'+a+'" lon="'+b+'"/>').join('')+'</trkseg></trk></gpx>'
@@ -172,3 +173,21 @@ setInterval(()=>{
 },200)
 draw();if(cfg.route)fit()
 Phone.poll();setInterval(()=>{if(!document.hidden)Phone.poll()},800)
+
+function sharePin(){
+ const pin=(live?state.pos:cfg.points[cfg.points.length-1]).slice()
+ if(!valid(pin))return notice('Choose a valid map point')
+ const payload=JSON.stringify(pin)
+ show('Share map pin','<p id="shareCoords"></p><small>This sends a fixed Google Maps link. It will not update as you move. Choose a chat and confirm in WhatsApp.</small>')
+ $('shareCoords').textContent=fmt(pin)
+ for(const [key,title] of [['whatsapp','WhatsApp'],['business','WhatsApp Business'],['preview','Preview in Maps'],['other','More apps']]){
+   item(title,()=>call(key,payload))
+ }
+}
+function testPoint(){
+ show('Fresh GPS test','<p id="fresh">Waiting for a new Google location reading…</p><small>Checks this pin on your phone. WhatsApp may use a different reading. No message is sent.</small>')
+ const label=$('fresh')
+ setTimeout(()=>{if(label.isConnected&&label.textContent.startsWith('Waiting'))label.textContent='No response. Check Play services and retry.'},14000)
+ call('testPoint')
+}
+function testResult(text){if($('fresh'))$('fresh').textContent=text}

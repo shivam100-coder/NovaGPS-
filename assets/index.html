@@ -11,7 +11,7 @@ main{flex:1;position:relative;min-height:130px}#map{height:100%;background:#d6e4
 form{position:absolute;top:12px;left:14px;right:14px;z-index:1010;background:white;color:#102338;padding:4px;border-radius:16px;box-shadow:0 4px 18px #0e244633}form input{background:white;font-weight:500;padding:10px}form button,.primary{background:var(--mint);color:#062c2a}
 .leaflet-control-attribution{font-size:10px}.leaflet-control-zoom a{color:#152039}
 #center{position:absolute;bottom:23px;left:14px;z-index:999;background:white;color:#163354;box-shadow:0 3px 10px #10203333}
-section{overflow:auto;max-height:50vh}small,label,p{color:#aabcce;line-height:1.5}small{font-size:12px}#coords{font-size:19px;font-weight:700;margin:5px 0;font-variant-numeric:tabular-nums}
+section{overflow:auto;max-height:50vh}small,label,p{color:#aabcce;line-height:1.5}small{font-size:12px}#coords{font-size:clamp(14px,4.4vw,19px);font-weight:700;margin:5px 0;font-variant-numeric:tabular-nums}
 #hint{display:block;margin:3px 0 13px}#start{font-size:16px}.active{background:#20473f;color:var(--mint)}.stop{background:#ff767d;color:#380413}
 dialog{background:#101e33;border:1px solid #30425a;border-radius:23px;color:white;width:min(94%,440px);padding:18px;max-height:90vh}
 dialog::backdrop{background:#061323ad}h3{margin:0;font-size:20px}#panel>button{display:block;width:100%;margin:9px 0;text-align:left;overflow-wrap:anywhere}#panel .row{margin:9px 0}label{display:block;margin:10px 0}label input[type=number]{width:100%;display:block;margin-top:4px}input[type=checkbox]{accent-color:var(--mint);width:19px;height:19px;vertical-align:middle}
@@ -26,8 +26,8 @@ dialog::backdrop{background:#061323ad}h3{margin:0;font-size:20px}#panel>button{d
 <button id="center" onclick="fit()">◎ Focus</button><div id="pad" hidden>✥</div></main>
 <section>
 <div class="row" id="modes"><button class="grow" id="pin" onclick="mode(false)">Single pin</button><button class="grow" id="route" onclick="mode(true)">Route</button><button onclick="undo()" id="undo">Undo</button><button onclick="savePlace()">Save</button></div>
-<div id="coords"></div><small id="hint"></small><div id="googleState"></div>
-<div class="row"><button id="options" onclick="options()">Settings</button><button class="primary grow" id="start" onclick="begin()">▶ Start GPS</button></div>
+<div class="row"><div class="grow" id="coords"></div><button id="share" onclick="sharePin()">Share pin</button></div><small id="hint"></small><div id="googleState"></div>
+<div class="row"><button hidden id="testPoint" onclick="testPoint()">Test GPS</button><button id="options" onclick="options()">Settings</button><button class="primary grow" id="start" onclick="begin()">▶ Start GPS</button></div>
 </section>
 <dialog id="sheet"><div class="row"><h3 class="grow" id="heading"></h3><button onclick="dismiss()">✕</button></div><div id="panel"></div><p id="note"></p></dialog><div hidden id="toast"></div>
 <script src="leaflet.js"></script><script src="app.js"></script></body></html>

@@ -28,3 +28,11 @@ Map tiles use [OpenStreetMap](https://www.openstreetmap.org/copyright) and share
 Linux with JDK 17+, Android SDK platform 36, build tools 35.0.0, zip, unzip, curl, tar and ANDROID_HOME set. Run `bash build.sh`. Dependencies are fetched from Google Maven and Maven Central and verified against dependencies.sha256. The script checks the Leaflet 1.9.4 archive hash, bundles its BSD license and creates a development key under out/. Keep the key private. For distribution use a separate protected signing key. Output is out/NovaGPS.apk. Different keys require uninstalling the old version first, which deletes app data.
 
 Run route tests with `javac -d out src/Track.java tests/TrackTest.java && java -ea -cp out TrackTest`.
+
+## 1.2 • Share a selected point
+
+Tap Share pin, check the coordinates and choose WhatsApp or WhatsApp Business. This hands off a static Google Maps URL to the app. Confirm the recipient and send there. GPS simulation is optional. The share sheet freezes the point at the time it opens, even on a running route. Preview sends the selected coordinates to Maps. No contacts permission is used.
+
+For a device check, start a stationary single pin, grant precise location and tap Test GPS. It requests a fresh Google fused reading, rejects non-mock readings and compares distance against a 5 m threshold. This cannot determine which location another app will use. Avoid sharing your actual current or live location if you want to share only the selected map point.
+
+Run the pin test with `javac -d out src/Pin.java tests/PinTest.java && java -ea -cp out PinTest`. After building, run `python tests/ui.py` with Playwright and Chromium installed. Set CHROME to a custom Chromium executable if needed. The UI test simulates the native bridge and does not contact WhatsApp.
