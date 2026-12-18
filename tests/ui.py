@@ -8,7 +8,7 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.route('https://test.local/**',lambda r:r.fulfill(path='out/assets/'+r.request.url.split('/')[-1]))
  page.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(status=204))
- page.add_init_script("""window.Phone={poll(){statusUpdate(JSON.stringify(this.st||{gps:true,mock:true,loc:true,notify:true}))},action(k,v){this[k]=v},session(){return this.start}}""")
+ page.add_init_script("""window.Phone={poll(){statusUpdate(JSON.stringify(this.st||{gps:true,mock:true,loc:true,notify:true,alerts:true,optimized:true}))},action(k,v){this[k]=v},session(){return this.start}}""")
  page.goto('https://test.local/index.html')
  try:
   page.fill('#query','26.91741, 75.79000');page.click('form button')
@@ -17,6 +17,11 @@ with sync_playwright() as p:
    page.get_by_text(title,exact=True).click()
    assert page.evaluate('JSON.parse(Phone.'+cmd+')')==[26.91741,75.79]
   page.evaluate('dismiss()')
+  page.click('#power')
+  page.fill('#minutes','12');page.get_by_text('Set timer (min)',exact=True).click()
+  page.uncheck('#sleep');page.get_by_text('Save current setup to notification').click()
+  assert page.evaluate('JSON.parse(Phone.shortcut).timer===12 && !JSON.parse(Phone.shortcut).screenOff')
+  page.check('#sleep');page.evaluate('dismiss()')
   page.click('#route');page.fill('#query','26.95, 75.85');page.click('form button')
   assert page.evaluate('cfg.points.length')==2
   page.click('#options');page.get_by_text('Drive',exact=True).click();page.get_by_text('Apply settings').click()
@@ -31,6 +36,13 @@ with sync_playwright() as p:
   page.evaluate('library()');assert 'test' in page.inner_text('#panel')
   page.evaluate('dismiss();setup();Phone.poll()')
   page.evaluate('dismiss();cfg.route=false;cfg.points=[cfg.points[0]];draw();begin();Phone.st={pos:[26.91,75.78],providers:"GPS Match · Network Match · Fused Match",fused:"Accepted • Mock verified"};Phone.poll()')
+  page.evaluate('Object.assign(Phone.st,{paused:true,level:78,baseline:81,run:72,left:90,health:"Running",awake:true,age:300,updates:96});Phone.poll()')
+  assert page.is_hidden('#pad') and page.inner_text('#options')=='Resume'
+  page.click('#power')
+  assert page.inner_text('#change')=='-3 pp' and page.inner_text('#remaining')=='00:01:30'
+  page.fill('#minutes','0');page.get_by_text('Set timer (min)',exact=True).click()
+  assert page.evaluate('Phone.timer==="0"')
+  page.evaluate('dismiss();Phone.st.paused=false;Phone.poll()')
   page.click('#testPoint')
   assert page.evaluate("Phone.testPoint===''")
   page.evaluate("testResult('Fresh mock match')")

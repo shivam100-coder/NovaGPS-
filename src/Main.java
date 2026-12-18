@@ -18,6 +18,7 @@ public class Main extends Activity {
     final String home="https://appassets.androidplatform.net/";
     protected void onCreate(Bundle b){
         super.onCreate(b);
+        Controls.manager(this);
         web=new WebView(this);
         setContentView(web);
         web.setOnApplyWindowInsetsListener((v,w)->{
@@ -27,7 +28,7 @@ public class Main extends Activity {
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.3 (github.com/shivam100-coder/NovaGPS-)");
+        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.4 (github.com/shivam100-coder/NovaGPS-)");
         web.addJavascriptInterface(new Bridge(),"Phone");
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
@@ -98,7 +99,15 @@ public class Main extends Activity {
             try{
                 JSONObject o=new JSONObject().put("mock",mock()).put("gps",gps()).put("loc",granted(ACCESS_FINE_LOCATION)||granted(ACCESS_COARSE_LOCATION)).put("notify",notif());
                 Engine e=Engine.active;
-                if(e!=null)o.put("providers",e.providers.report()).put("fused",e.fused.label()).put("pos",new JSONArray().put(e.track.lat).put(e.track.lon)).put("paused",e.paused).put("done",e.track.done).put("left",e.end==0?0:Math.max(1,(e.end-SystemClock.elapsedRealtime())/1000));
+                PowerManager pm=getSystemService(PowerManager.class);
+                SharedPreferences prefs=getSharedPreferences("state",0);
+                NotificationManager nm=getSystemService(NotificationManager.class);
+                o.put("optimized",!pm.isIgnoringBatteryOptimizations(getPackageName())).put("saver",pm.isPowerSaveMode())
+                 .put("alerts",nm.areNotificationsEnabled()&&nm.getNotificationChannel("session").getImportance()!=0)
+                 .put("shortcut",prefs.getString("description",""))
+                 .put("summary",prefs.getBoolean("running",false)&&e==null?"Previous service interrupted":prefs.getString("summary","No sessions yet"));
+                if(e!=null)e.report(o);
+                if(e!=null)o.put("providers",e.providers.report()).put("fused",e.fused.label()).put("pos",new JSONArray().put(e.track.lat).put(e.track.lon)).put("paused",e.paused).put("done",e.track.done);
                 send("statusUpdate",o.toString());
                 if(!Engine.error.isEmpty()){msg(Engine.error);Engine.error="";}
             }catch(Exception ex){msg("Check Android settings");}
@@ -122,8 +131,33 @@ public class Main extends Activity {
                         getSharedPreferences("state",0).edit().putString("session",value).apply();
                         startForegroundService(service);break;
                     case "stop":stopService(service);break;
-                    case "pause":if(e!=null)e.paused=!e.paused;break;
-                    case "move":if(e!=null && e.track.points.length==1){
+                    case "pause":if(e!=null)e.pause(!e.paused);break;
+                    case "timer":
+                        if(e!=null){e.stats.timer(SystemClock.elapsedRealtime(),Integer.parseInt(value));e.schedule();e.refresh();}
+                        break;
+                    case "battery":
+                        try{startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
+                        catch(ActivityNotFoundException ex){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
+                        break;
+                    case "alerts":
+                        if(!notif())requestPermissions(new String[]{POST_NOTIFICATIONS},2);
+                        else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+                        break;
+                    case "shortcut":
+                        if(e!=null)return;
+                        if(!Controls.enabled(Main.this)){msg("Allow session notifications first");return;}
+                        JSONObject saved=new JSONObject(value);
+                        int count=saved.getJSONArray("points").length();
+                        String desc=(count>1?"Route • "+count+" points":"Saved pin")+" • "+(saved.getInt("timer")==0?"No timer":saved.getInt("timer")+" min");
+                        getSharedPreferences("state",0).edit().putString("shortcut",value).putString("description",desc).apply();
+                        Controls.ready(Main.this,desc);
+                        msg("Start is ready in your notifications");
+                        break;
+                    case "unpin":
+                        getSharedPreferences("state",0).edit().remove("shortcut").remove("description").apply();
+                        getSystemService(NotificationManager.class).cancel(8);
+                        msg("Start shortcut removed");break;
+                    case "move":if(e!=null && !e.paused && e.track.points.length==1){
                         JSONArray a=new JSONArray(value);
                         e.track=new Track(new double[][]{{a.getDouble(0),a.getDouble(1)}},false);
                     }break;

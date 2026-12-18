@@ -39,6 +39,7 @@ function draw(){
  render()
 }
 function render(){
+ powerUpdate()
  const line=$('providers')
  line.textContent=live?(state.providers||'Checking Android providers…'):(cfg.multi===false?'Android GPS':'Android GPS + Network + Fused')
  line.style.color=live&&/Unavailable|failed|Non-mock|Stale|Different|No fix|Unconfirmed/.test(line.textContent)?'#ffcc88':'#aabcce'
@@ -46,13 +47,13 @@ function render(){
  g.textContent=live?(cfg.google===false?'Google mock mode off':'Google • '+(state.fused||'Connecting…')):(cfg.google===false?'Google mock mode off':'Google Play services enabled')
  g.className=live && !g.textContent.includes('Mock verified')?'warn':''
  $('testPoint').hidden=!live||cfg.route
- $('modes').hidden=live;$('pad').hidden=!live||cfg.route
- $('setup').textContent=live?'● Live':state.loc&&state.gps&&state.mock?'✓ Ready':'Setup'
+ $('modes').hidden=live;$('pad').hidden=!live||cfg.route||state.paused
+ $('setup').textContent=live?(state.paused?'Paused':'● Live'):state.loc&&state.gps&&state.mock?'✓ Ready':'Setup'
  $('coords').textContent=fmt(live?state.pos:cfg.points[cfg.points.length-1])
- $('hint').textContent=live?((state.done?'At destination • Holding pin':cfg.route?(state.paused?'Paused':cfg.speed+' km/h'):'Drag the joystick to move')+(state.left?' • '+state.left+'s left':'')):
+ $('hint').textContent=live?((state.paused?'Paused • Holding pin':state.done?'At destination • Holding pin':cfg.route?cfg.speed+' km/h':'Drag the joystick to move')+(state.left?' • '+clock(state.left)+' left':'')):
  cfg.route?cfg.points.length+' points • Tap map to add • '+cfg.speed+' km/h':'Tap the map to set a test location'
  $('start').className='grow '+(live?'stop':'primary');$('start').textContent=live?'■ Stop GPS':'▶ Start GPS'
- $('options').hidden=live&&(!cfg.route||state.done)
+ $('options').hidden=false
  $('options').textContent=live?(state.paused?'Resume':'Pause'):'Settings'
 }
 function statusUpdate(raw){
@@ -74,7 +75,7 @@ function statusUpdate(raw){
  render()
 }
 function setup(){
- show('Device setup','<p>NovaGPS uses Android’s test GPS provider. Other apps using GPS or Google Play services may receive simulated coordinates until you stop. Location access enables the foreground service. Notifications provide a Stop shortcut.</p>')
+ show('Device setup','<p>NovaGPS uses Android’s test GPS provider. Other apps using GPS or Google Play services may receive simulated coordinates until you stop. Location access enables the foreground service. Allow notifications to control simulations. Use Battery & service to save a Start shortcut.</p>')
  for(let [key,name] of Object.entries({loc:'Location access',notify:'Notifications (optional)',gps:'Device location',mock:'Mock location app'})){
   $('panel').insertAdjacentHTML('beforeend','<div class="row"><div class="grow">'+name+'</div><button id="allow'+key+'">Open</button></div>')
   $('allow'+key).onclick=()=>{if(!state[key])call(key)}
@@ -110,14 +111,15 @@ function options(){
  $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="repeat" '+(cfg.loop?'checked':'')+'> Loop route back to start</label>')
  $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="googleMode" '+(cfg.google!==false?'checked':'')+'> Google Play services mock mode</label><small>Affects other apps using fused location until you stop. Mock verified means Google returned a matching mock point. Other apps can ignore it.</small>')
  $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="multi" '+(cfg.multi!==false?'checked':'')+'> Android Network + Fused</label><small>Send the same test point to GPS, Network and Fused. Stop before using real navigation. Match means a recent Android mock reading within 5 m.</small>')
+ $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="screenOff" '+(cfg.screenOff!==false?'checked':'')+'> Keep simulation running with screen off</label><small>Uses extra battery during the session. Android can still delay updates in deep sleep.</small>')
  item('Apply settings',()=>{
   for(let k in fields)if(!$(k).checkValidity())return notice(fields[k].join(' • '))
   for(let k in fields)cfg[k]=Number($(k).value)
-  cfg.multi=$('multi').checked;cfg.google=$('googleMode').checked;cfg.loop=$('repeat').checked;dismiss();draw()
+  cfg.screenOff=$('screenOff').checked;cfg.multi=$('multi').checked;cfg.google=$('googleMode').checked;cfg.loop=$('repeat').checked;dismiss();draw()
  })
  item('Import GPX',()=>{dismiss();call('import')})
  item('Export current GPX',exportGpx)
- item('About NovaGPS',()=>show('NovaGPS 1.3','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
+ item('About NovaGPS',()=>show('NovaGPS 1.4','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
 }
 function exportGpx(){
  const xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="NovaGPS" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+cfg.points.map(([a,b])=>'<trkpt lat="'+a+'" lon="'+b+'"/>').join('')+'</trkseg></trk></gpx>'
@@ -169,7 +171,7 @@ $('pad').onpointerdown=e=>{let r=$('pad').getBoundingClientRect();origin={x:r.le
 $('pad').onpointermove=steer
 $('pad').onlostpointercapture=()=>{origin=stick=null;$('pad').style.transform=''}
 setInterval(()=>{
- if(!live||cfg.route||!stick||document.hidden)return
+ if(!live||state.paused||cfg.route||!stick||document.hidden)return
  let p=state.pos,f=cfg.speed/3.6*.2/111195
  p[0]=Math.max(-89.99,Math.min(89.99,p[0]+f*stick[0]))
  p[1]=(p[1]+f*stick[1]/Math.cos(p[0]*Math.PI/180)+540)%360-180
@@ -198,3 +200,55 @@ function testPoint(){
  call('testPoint')
 }
 function testResult(text){if($('fresh'))$('fresh').textContent=text}
+
+function clock(seconds){
+ const s=Math.max(0,Math.floor(seconds||0))
+ return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function powerUpdate(){
+ const battery=state.level>=0?state.level+'%':'—'
+ $('power').textContent=live?'● '+(state.health==='Delayed'?'Delayed':state.paused?'Paused':'Service')+' · '+battery+' ›':'Battery & service'
+ if(!$('sheet').open||!$('metrics'))return
+ const put=(id,v)=>$(id).textContent=v
+ put('optim',state.optimized?'Optimized':'Exempt')
+ put('saver',state.saver?'On':'Off')
+ put('alertsLabel',state.alerts?'Notifications enabled':'Allow notifications')
+ put('shortcutDesc',state.shortcut?'Saved start • '+state.shortcut:'No Start shortcut saved')
+ $('unpin').hidden=!state.shortcut
+ if(!live){put('summary',state.summary||'No sessions yet');return}
+ put('health',state.health||'Checking')
+ put('run',clock(state.run))
+ put('lastTick',((state.age||0)/1000).toFixed(1)+' s ago')
+ put('updates',String(state.updates||0))
+ put('batteryNow',battery+(state.charging?' plugged in':''))
+ const delta=state.level-state.baseline
+ put('change',state.level>=0&&state.baseline>=0?(delta>0?'+':'')+delta+' pp':'—')
+ put('remaining',state.left?clock(state.left):'Off')
+ put('wake',state.awake?'Held':'Off')
+ put('gaps',(state.gaps||0)+' gaps over 5 s • Longest interval '+((state.longest||0)/1000).toFixed(1)+' s')
+}
+function powerPanel(){
+ const metrics=[['optim','Optimization'],['saver','Battery saver']]
+ if(live)metrics.unshift(['health','Service'],['run','Elapsed'],['lastTick','Last update'],['updates','Update cycles'],['batteryNow','Phone battery'],['change','Net change'],['remaining','Auto-stop'],['wake','CPU wake lock'])
+ show('Battery & service','<div id="metrics">'+metrics.map(([id,label])=>'<div><small>'+label+'</small><b id="'+id+'">—</b></div>').join('')+'</div>'+
+ (live?'<small id="gaps"></small><p id="powerInfo">Net change is in percentage points (pp) for the whole phone since Start, including charging. Service health tracks the update loop.</p>':'<p id="summary"></p>')+
+ '<div class="row"><input id="minutes" type="number" min="0" max="1440" step="1" required value="'+(live?Math.ceil((state.left||0)/60):cfg.timer)+'"><button class="grow" onclick="setMinutes()">Set timer (min)</button></div><small>0 turns off auto-stop. The timer counts down even while paused.</small>'+
+ (live?'':'<label><input id="sleep" type="checkbox" '+(cfg.screenOff!==false?'checked':'')+' onchange="cfg.screenOff=this.checked;draw()"> Keep running with screen off</label>')+
+ '<p>Screen-off updates use more battery. If updates stall, find NovaGPS in Android battery settings and review optimization.</p><button onclick="call(\'battery\')">Battery optimization settings</button><button id="alertsLabel" onclick="call(\'alerts\')"></button><small id="shortcutDesc"></small>'+
+ (live?'':'<button onclick="saveStart()">Save current setup to notification</button><small>Start uses this snapshot. Save again after changing your pin, route or settings.</small>')+
+ '<button id="unpin" onclick="call(\'unpin\')">Remove Start shortcut</button>')
+ powerUpdate()
+}
+function setMinutes(){
+ const n=$('minutes')
+ if(!n.checkValidity())return notice('Choose 0 to 1440 whole minutes')
+ if(live)call('timer',String(Number(n.value)))
+ else{cfg.timer=Number(n.value);draw()}
+ notice(Number(n.value)?'Auto-stop set for '+n.value+' min':'Auto-stop off')
+}
+function saveStart(){
+ if(cfg.route&&cfg.points.length<2)return notice('Add another route point first')
+ if(!state.alerts)return call('alerts')
+ if(!state.gps||!state.mock||!state.loc)return notice('Complete device setup first')
+ call('shortcut',JSON.stringify(cfg))
+}

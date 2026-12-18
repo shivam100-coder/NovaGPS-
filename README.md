@@ -51,3 +51,13 @@ Local test doubles exercise Android provider lifecycle, matching, stale and non-
 javac -d out/testclasses src/Providers.java tests/sim/*.java
 java -ea -cp out/testclasses in.novacraft.novagps.ProviderTest
 ```
+
+## 1.4 • Battery & service
+
+Open Battery & service on the map. Allow notifications and complete Setup. Select a pin or route, configure a timer and tap Save current setup to notification. The Start action runs this saved snapshot even after editing the map. Save it again to replace it. Remove Start shortcut clears the snapshot. While running, expand the foreground notification to pause, resume or stop. Pausing holds the point, keeps sending mock readings and does not pause the timer. Stop restores the saved shortcut if configured. There is no automatic start after reboot.
+
+The auto-stop timer accepts 1–1440 minutes or 0 for off. Setting it while running starts a new countdown from now for the current run. The service checks elapsed time each cycle and schedules a backup inexact idle alarm. Device sleep and Android power management can delay the stop. Screen-off support uses a renewed, time-limited partial CPU wake lock and can increase power use. Turn it off before starting if unnecessary. Battery optimization settings opens the Android system list. NovaGPS never changes this preference automatically.
+
+The panel shows device battery level, charging connection, net change in percentage points, elapsed time, wake lock, update count and gaps over five seconds. Battery change includes all apps and charging. Health tracks the service loop independently of mock provider acceptance. Android may suspend or terminate services. An unclean shutdown is flagged when the app next opens.
+
+Run the timer and battery checks with `javac -d out src/SessionStats.java tests/SessionStatsTest.java && java -ea -cp out in.novacraft.novagps.SessionStatsTest`. For a physical test, save a two-minute session, start it from the notification, pause and resume, lock the screen for one minute and check elapsed time and gaps. Check the timer summary after expiry, then start again and use Stop. Confirm real location returns before relying on it.
