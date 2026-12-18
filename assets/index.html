@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; frame-src 'none'">
+<title>NovaGPS</title><link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box}body{background:#0b1628;color:#f5f8ff;font:15px system-ui;margin:0;height:100vh;display:flex;flex-direction:column;--mint:#64f2c4;--bg:#1c2b42}
+header,section{padding:14px 17px}header,.row,form{display:flex;align-items:center;gap:8px}
+header{font-size:21px;font-weight:800;letter-spacing:-.7px}header svg{width:25px}span,b{color:var(--mint)}.grow{flex:1;min-width:0}
+button,input{border:0;border-radius:13px;padding:13px 14px;font:600 14px system-ui;background:var(--bg);color:inherit;min-width:0}
+button{cursor:pointer}button:active{opacity:.7}button:disabled{opacity:.45}#setup{font-size:12px;color:var(--mint)}
+main{flex:1;position:relative;min-height:130px}#map{height:100%;background:#d6e4ea}
+form{position:absolute;top:12px;left:14px;right:14px;z-index:1010;background:white;color:#102338;padding:4px;border-radius:16px;box-shadow:0 4px 18px #0e244633}form input{background:white;font-weight:500;padding:10px}form button,.primary{background:var(--mint);color:#062c2a}
+.leaflet-control-attribution{font-size:10px}.leaflet-control-zoom a{color:#152039}
+#center{position:absolute;bottom:23px;left:14px;z-index:999;background:white;color:#163354;box-shadow:0 3px 10px #10203333}
+section{overflow:auto;max-height:50vh}small,label,p{color:#aabcce;line-height:1.5}small{font-size:12px}#coords{font-size:19px;font-weight:700;margin:5px 0;font-variant-numeric:tabular-nums}
+#hint{display:block;margin:3px 0 13px}#start{font-size:16px}.active{background:#20473f;color:var(--mint)}.stop{background:#ff767d;color:#380413}
+dialog{background:#101e33;border:1px solid #30425a;border-radius:23px;color:white;width:min(94%,440px);padding:18px;max-height:90vh}
+dialog::backdrop{background:#061323ad}h3{margin:0;font-size:20px}#panel>button{display:block;width:100%;margin:9px 0;text-align:left;overflow-wrap:anywhere}#panel .row{margin:9px 0}label{display:block;margin:10px 0}label input[type=number]{width:100%;display:block;margin-top:4px}input[type=checkbox]{accent-color:var(--mint);width:19px;height:19px;vertical-align:middle}
+#toast{position:fixed;bottom:22%;left:6%;width:88%;background:#28405a;color:white;padding:14px;border-radius:15px;z-index:3000;pointer-events:none}
+[hidden]{display:none!important}#pad{position:absolute;right:12px;bottom:22px;z-index:1000;border-radius:50%;background:#09213bdf;height:112px;width:112px;touch-action:none;display:grid;place-items:center;font-size:24px;color:var(--mint);border:2px solid #ffffff66}
+@media(orientation:landscape) and (max-height:500px){body{display:grid;grid-template-columns:55% 45%;grid-template-rows:auto 1fr}main{grid-row:1/3}section{max-height:none}header{padding:6px 12px}}
+</style></head>
+<body>
+<header><svg viewBox="0 0 32 32"><path fill="#64f2c4" d="M16 1L31 31 16 23 1 31Z"/><path fill="#17ad98" d="M16 1L31 31 16 23Z"/></svg><div class="grow">Nova<span>GPS</span></div><button id="setup" onclick="setup()">Setup</button><button onclick="library()">Saved</button></header>
+<main><div id="map"></div>
+<form onsubmit="searchPlace();return false"><input class="grow" id="query" placeholder="Search place or lat, lon" maxlength="150" aria-label="Place or coordinates"><button>Find</button></form>
+<button id="center" onclick="fit()">◎ Focus</button><div id="pad" hidden>✥</div></main>
+<section>
+<div class="row" id="modes"><button class="grow" id="pin" onclick="mode(false)">Single pin</button><button class="grow" id="route" onclick="mode(true)">Route</button><button onclick="undo()" id="undo">Undo</button><button onclick="savePlace()">Save</button></div>
+<div id="coords"></div><small id="hint"></small>
+<div class="row"><button id="options" onclick="options()">Settings</button><button class="primary grow" id="start" onclick="begin()">▶ Start GPS</button></div>
+</section>
+<dialog id="sheet"><div class="row"><h3 class="grow" id="heading"></h3><button onclick="dismiss()">✕</button></div><div id="panel"></div><p id="note"></p></dialog><div hidden id="toast"></div>
+<script src="leaflet.js"></script><script src="app.js"></script></body></html>

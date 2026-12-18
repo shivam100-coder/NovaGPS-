@@ -1,1 +1,25 @@
-cat: project/README.md: No such file or directory
+# NovaGPS
+
+Android GPS test utility by Novacraft Technology. Android 8+ with an updated Android System WebView. No ads, account, analytics or purchases.
+
+## Setup
+
+1. Enable device Location. In Android settings open About phone and tap Build number seven times if Developer options are hidden. Some manufacturers use a different menu.
+2. Open Setup in NovaGPS. Grant location while using the app. Allow notifications for the Stop shortcut on Android 13+. If denied, use App settings.
+3. In Developer options choose Select mock location app → NovaGPS. Return to the app.
+4. Tap a point, search a place or enter latitude, longitude. Single pin supports a joystick while running. In Route mode add more points or import GPX using Settings. Choose speed, altitude, accuracy, loop or a stop timer.
+5. Start GPS while the app is visible. Stop in the app or from its foreground notification. After testing you can clear the mock app selection in Developer options.
+
+## Scope and privacy
+
+For authorized tests. Android marks test locations as mock. Other apps may receive these coordinates, ignore them or use a different provider. Only the GPS provider is simulated. This does not change IP location or directly override Google Play Services. Verify on your device before relying on results. Android may suspend updates during sleep.
+
+Routes interpolate between waypoints without road snapping. At the destination the last position is held until stopped. Loop connects the last point to the first. GPX import merges track segments, supports 10,000 points up to 3 MB, and replaces the draft. Save existing work first.
+
+Map tiles use [OpenStreetMap](https://www.openstreetmap.org/copyright) and share the viewed area with the tile server. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and arrange a suitable tile provider before scaling up. Android Geocoder handles searches, which may go to a network service. Saved items, drafts, last session and recent history are local. Clearing app storage removes them. GPX uses the system file picker. No broad storage or always-on background location permission.
+
+## Build a test APK
+
+Linux with JDK 17+, Android SDK platform 36, build tools 35.0.0, zip, curl, tar and ANDROID_HOME set. Run `bash build.sh`. The script checks the Leaflet 1.9.4 archive hash, bundles its BSD license and creates a development key under out/. Keep the key private. For distribution use a separate protected signing key. Output is out/NovaGPS.apk. Different keys require uninstalling the old version first, which deletes app data.
+
+Run route tests with `javac -d out src/Track.java tests/TrackTest.java && java -ea -cp out TrackTest`.
