@@ -14,6 +14,9 @@ import static android.Manifest.permission.*;
 
 public class Main extends Activity {
     WebView web;
+    boolean visible;
+    protected void onStart(){super.onStart();visible=true;}
+    protected void onStop(){visible=false;super.onStop();}
     String output;
     final String home="https://appassets.androidplatform.net/";
     protected void onCreate(Bundle b){
@@ -28,7 +31,7 @@ public class Main extends Activity {
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.4 (github.com/shivam100-coder/NovaGPS-)");
+        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.5 (github.com/shivam100-coder/NovaGPS-)");
         web.addJavascriptInterface(new Bridge(),"Phone");
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
@@ -106,6 +109,7 @@ public class Main extends Activity {
                  .put("alerts",nm.areNotificationsEnabled()&&nm.getNotificationChannel("session").getImportance()!=0)
                  .put("shortcut",prefs.getString("description",""))
                  .put("summary",prefs.getBoolean("running",false)&&e==null?"Previous service interrupted":prefs.getString("summary","No sessions yet"));
+                o.put("restoring",Restore.busy).put("restored",Restore.status);
                 if(e!=null)e.report(o);
                 if(e!=null)o.put("providers",e.providers.report()).put("fused",e.fused.label()).put("pos",new JSONArray().put(e.track.lat).put(e.track.lon)).put("paused",e.paused).put("done",e.track.done);
                 send("statusUpdate",o.toString());
@@ -119,6 +123,7 @@ public class Main extends Activity {
                 Engine e=Engine.active;
                 switch(cmd){
                     case "whatsapp":case "business":case "other":case "preview":share(cmd,value);break;
+                    case "real":Restore.start(Main.this);break;
                     case "testPoint":testPoint(e);break;
                     case "loc":requestPermissions(new String[]{ACCESS_FINE_LOCATION,ACCESS_COARSE_LOCATION},1);break;
                     case "notify":if(!notif())requestPermissions(new String[]{POST_NOTIFICATIONS},2);break;
@@ -126,6 +131,7 @@ public class Main extends Activity {
                     case "mock":startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));break;
                     case "settings":startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));break;
                     case "start":
+                        if(Restore.busy){msg("Wait for the location check to finish");return;}
                         if(!mock()||!gps()||!(granted(ACCESS_FINE_LOCATION)||granted(ACCESS_COARSE_LOCATION))){msg("Complete setup first");return;}
                         if(e!=null)return;
                         getSharedPreferences("state",0).edit().putString("session",value).apply();

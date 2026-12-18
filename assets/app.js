@@ -39,6 +39,13 @@ function draw(){
  render()
 }
 function render(){
+ $('start').disabled=!!state.restoring
+ $('real').textContent=state.restoring?'Checking…':'◎ Real Location'
+ if($('restoreInfo') && $('sheet').open){
+  $('restoreInfo').textContent=state.restored||'Simulation is off. The map shows your saved test pin.'
+  $('restoreInfo').className=(state.restored||'').startsWith('Real location checked')?'good':''
+  $('retryReal').disabled=!!state.restoring
+ }
  powerUpdate()
  const line=$('providers')
  line.textContent=live?(state.providers||'Checking Android providers…'):(cfg.multi===false?'Android GPS':'Android GPS + Network + Fused')
@@ -50,7 +57,7 @@ function render(){
  $('modes').hidden=live;$('pad').hidden=!live||cfg.route||state.paused
  $('setup').textContent=live?(state.paused?'Paused':'● Live'):state.loc&&state.gps&&state.mock?'✓ Ready':'Setup'
  $('coords').textContent=fmt(live?state.pos:cfg.points[cfg.points.length-1])
- $('hint').textContent=live?((state.paused?'Paused • Holding pin':state.done?'At destination • Holding pin':cfg.route?cfg.speed+' km/h':'Drag the joystick to move')+(state.left?' • '+clock(state.left)+' left':'')):
+ $('hint').textContent=!live&&state.restored?'Simulation off • Map shows test pin • Tap Real Location for status':live?((state.paused?'Paused • Holding pin':state.done?'At destination • Holding pin':cfg.route?cfg.speed+' km/h':'Drag the joystick to move')+(state.left?' • '+clock(state.left)+' left':'')):
  cfg.route?cfg.points.length+' points • Tap map to add • '+cfg.speed+' km/h':'Tap the map to set a test location'
  $('start').className='grow '+(live?'stop':'primary');$('start').textContent=live?'■ Stop GPS':'▶ Start GPS'
  $('options').hidden=false
@@ -61,7 +68,7 @@ function statusUpdate(raw){
  let changed=live!==!!state.pos
  live=!!state.pos
  if(changed){
-  dismiss()
+  if(live||!$('restoreInfo'))dismiss()
   if(live){cfg=JSON.parse(Phone.session());follow=true;remember('history',new Date().toLocaleString())}
   else if(dot){dot.remove();dot=null}
   draw()
@@ -119,7 +126,7 @@ function options(){
  })
  item('Import GPX',()=>{dismiss();call('import')})
  item('Export current GPX',exportGpx)
- item('About NovaGPS',()=>show('NovaGPS 1.4','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
+ item('About NovaGPS',()=>show('NovaGPS 1.5','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
 }
 function exportGpx(){
  const xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="NovaGPS" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+cfg.points.map(([a,b])=>'<trkpt lat="'+a+'" lon="'+b+'"/>').join('')+'</trkseg></trk></gpx>'
@@ -251,4 +258,27 @@ function saveStart(){
  if(!state.alerts)return call('alerts')
  if(!state.gps||!state.mock||!state.loc)return notice('Complete device setup first')
  call('shortcut',JSON.stringify(cfg))
+}
+
+function realLocation(){
+ show('Real Location','<p>Simulation band karne par active WhatsApp Live Location se aapki asli jagah dikh sakti hai. Agar aisa nahi chahte, pehle WhatsApp mein Stop sharing karein.</p><p>NovaGPS will stop the test for all apps and check a fresh location. Your saved pin stays on the map. No message will be sent.</p>')
+ item('Stop simulation & check location',checkReal)
+ item('Cancel',dismiss)
+ if(!live && (state.restoring||state.restored))realProgress()
+}
+function checkReal(){
+ call('real')
+ realProgress()
+ $('restoreInfo').textContent='Checking device location…'
+ $('retryReal').disabled=true
+}
+function realProgress(){
+ show('Real Location','<p id="restoreInfo" role="status"></p><small>The map shows your test pin. Open WhatsApp → Attach → Location to check the current position. Previously sent pins stay fixed.</small>')
+ item('Check again',checkReal)
+ $('panel').lastElementChild.id='retryReal'
+ item('Developer options',()=>call('mock'))
+ item('Location settings',()=>call('gps'))
+ item('App permissions',()=>call('settings'))
+ item('Done',dismiss)
+ Phone.poll()
 }

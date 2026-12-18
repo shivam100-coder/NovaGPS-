@@ -64,6 +64,8 @@ public class Engine extends Service {
             return START_NOT_STICKY;
         }
         if(active!=null)return START_NOT_STICKY;
+        if(Restore.busy){stopSelf();return START_NOT_STICKY;}
+        Restore.invalidate();
         try{
             error="";
             SharedPreferences prefs=getSharedPreferences("state",0);

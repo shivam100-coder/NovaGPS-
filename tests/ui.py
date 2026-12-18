@@ -55,5 +55,17 @@ with sync_playwright() as p:
   page.evaluate('dismiss()')
   page.mouse.move(300,490);page.locator('#pad').hover();page.mouse.down();page.mouse.move(320,470);page.wait_for_timeout(430);page.mouse.up()
   assert page.evaluate('!!Phone.move')
+  page.click('#real');page.get_by_text('Cancel',exact=True).click()
+  assert page.evaluate('Phone.real===undefined')
+  page.click('#real');page.get_by_text('Stop simulation & check location',exact=True).click()
+  assert page.evaluate("Phone.real===''")
+  page.evaluate("Phone.st={restoring:true,restored:'Waiting for a fresh device location…'};Phone.poll()")
+  assert page.is_visible('#restoreInfo') and page.is_disabled('#start')
+  page.evaluate("Phone.st={restoring:false,restored:'Reset not confirmed.'};Phone.poll()")
+  assert page.inner_text('#restoreInfo')=='Reset not confirmed.'
+  page.click('#retryReal')
+  page.evaluate("Phone.st={restoring:false,restored:'Real location checked • Accuracy ±8 m'};Phone.poll()")
+  assert page.is_visible('#restoreInfo.good') and not page.is_disabled('#start')
+  page.get_by_text('Done',exact=True).click()
   print('UI tests passed')
  finally:print(errors);assert not errors

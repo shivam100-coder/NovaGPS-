@@ -24,12 +24,13 @@ dialog::backdrop{background:#061323ad}h3{margin:0;font-size:20px}#panel>button{d
 #metrics b{display:block;font-size:17px;margin:4px 0}
 #powerInfo{font-size:13px}#minutes{width:86px}
 @media(max-width:365px){section button{font-size:12px;padding:12px 10px}#start{font-size:14px}}
+#real{position:absolute;right:14px;top:76px;z-index:995;background:#64f2c4;color:#062c2a;font-size:13px;padding:10px 13px;box-shadow:0 3px 12px #11284533}#restoreInfo{font-size:14px;color:#ffe2a6}#restoreInfo.good{color:#64f2c4}@media(max-width:340px){#real,#power{font-size:11px;padding:10px}}@media(max-height:440px){#real,#power{top:65px;padding:6px}#center{bottom:10px;padding:7px}}
 </style></head>
 <body>
 <header><svg viewBox="0 0 32 32"><path fill="#64f2c4" d="M16 1L31 31 16 23 1 31Z"/><path fill="#17ad98" d="M16 1L31 31 16 23Z"/></svg><div class="grow">Nova<span>GPS</span></div><button id="setup" onclick="setup()">Setup</button><button onclick="library()">Saved</button></header>
 <main><div id="map"></div>
 <form onsubmit="searchPlace();return false"><input class="grow" id="query" placeholder="Search place or lat, lon" maxlength="150" aria-label="Place or coordinates"><button>Find</button></form>
-<button id="power" onclick="powerPanel()">Battery &amp; service</button><button id="center" onclick="fit()">◎ Focus</button><div id="pad" hidden>✥</div></main>
+<button id="real" onclick="realLocation()">◎ Real Location</button><button id="power" onclick="powerPanel()">Battery &amp; service</button><button id="center" onclick="fit()">◎ Focus</button><div id="pad" hidden>✥</div></main>
 <section>
 <div class="row" id="modes"><button class="grow" id="pin" onclick="mode(false)">Single pin</button><button class="grow" id="route" onclick="mode(true)">Route</button><button onclick="undo()" id="undo">Undo</button><button onclick="savePlace()">Save</button></div>
 <div class="row"><div class="grow" id="coords"></div><button id="share" onclick="sharePin()">Share pin</button></div><small id="hint"></small><small id="providers" style="display:block;margin-bottom:4px"></small><div id="googleState"></div>

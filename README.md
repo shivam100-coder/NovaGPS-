@@ -61,3 +61,11 @@ The auto-stop timer accepts 1–1440 minutes or 0 for off. Setting it while runn
 The panel shows device battery level, charging connection, net change in percentage points, elapsed time, wake lock, update count and gaps over five seconds. Battery change includes all apps and charging. Health tracks the service loop independently of mock provider acceptance. Android may suspend or terminate services. An unclean shutdown is flagged when the app next opens.
 
 Run the timer and battery checks with `javac -d out src/SessionStats.java tests/SessionStatsTest.java && java -ea -cp out in.novacraft.novagps.SessionStatsTest`. For a physical test, save a two-minute session, start it from the notification, pause and resume, lock the screen for one minute and check elapsed time and gaps. Check the timer summary after expiry, then start again and use Stop. Confirm real location returns before relying on it.
+
+## 1.5 • Real Location
+
+End any active WhatsApp live share first if recipients should not see your real position. Tap Real Location → Stop simulation & check location. This ends the device-wide test, removes Android test providers when authorized, turns off Google mock mode and requests a fresh reading from Google Play services. Keep NovaGPS open during the check. It reports accuracy without displaying or saving your real coordinates. The map still shows the test pin.
+
+Check the preview inside WhatsApp before starting a new share. NovaGPS cannot change a previously sent static pin, end a WhatsApp share or guarantee which reading another app will use. If reset is unconfirmed, set Select mock location app to None in Developer options, turn on device location, grant precise access and retry.
+
+Run freshness checks with `javac -d out src/RealFix.java tests/RealFixTest.java && java -ea -cp out in.novacraft.novagps.RealFixTest`.
