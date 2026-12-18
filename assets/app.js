@@ -39,8 +39,11 @@ function draw(){
  render()
 }
 function render(){
+ const line=$('providers')
+ line.textContent=live?(state.providers||'Checking Android providers…'):(cfg.multi===false?'Android GPS':'Android GPS + Network + Fused')
+ line.style.color=live&&/Unavailable|failed|Non-mock|Stale|Different|No fix|Unconfirmed/.test(line.textContent)?'#ffcc88':'#aabcce'
  const g=$('googleState')
- g.textContent=live?(cfg.google===false?'Google mock mode off':'Google • '+(state.fused||'Connecting…')):(cfg.google===false?'GPS only':'GPS + Google Play services')
+ g.textContent=live?(cfg.google===false?'Google mock mode off':'Google • '+(state.fused||'Connecting…')):(cfg.google===false?'Google mock mode off':'Google Play services enabled')
  g.className=live && !g.textContent.includes('Mock verified')?'warn':''
  $('testPoint').hidden=!live||cfg.route
  $('modes').hidden=live;$('pad').hidden=!live||cfg.route
@@ -106,14 +109,15 @@ function options(){
  for(let [key,[name,min,max]] of Object.entries(fields))$('panel').insertAdjacentHTML('beforeend','<label>'+name+'<input id="'+key+'" type="number" step="'+(key==='timer'?1:'any')+'" required min="'+min+'" max="'+max+'" value="'+cfg[key]+'"></label>')
  $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="repeat" '+(cfg.loop?'checked':'')+'> Loop route back to start</label>')
  $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="googleMode" '+(cfg.google!==false?'checked':'')+'> Google Play services mock mode</label><small>Affects other apps using fused location until you stop. Mock verified means Google returned a matching mock point. Other apps can ignore it.</small>')
+ $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="multi" '+(cfg.multi!==false?'checked':'')+'> Android Network + Fused</label><small>Send the same test point to GPS, Network and Fused. Stop before using real navigation. Match means a recent Android mock reading within 5 m.</small>')
  item('Apply settings',()=>{
   for(let k in fields)if(!$(k).checkValidity())return notice(fields[k].join(' • '))
   for(let k in fields)cfg[k]=Number($(k).value)
-  cfg.google=$('googleMode').checked;cfg.loop=$('repeat').checked;dismiss();draw()
+  cfg.multi=$('multi').checked;cfg.google=$('googleMode').checked;cfg.loop=$('repeat').checked;dismiss();draw()
  })
  item('Import GPX',()=>{dismiss();call('import')})
  item('Export current GPX',exportGpx)
- item('About NovaGPS',()=>show('NovaGPS 1.2','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
+ item('About NovaGPS',()=>show('NovaGPS 1.3','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
 }
 function exportGpx(){
  const xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="NovaGPS" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+cfg.points.map(([a,b])=>'<trkpt lat="'+a+'" lon="'+b+'"/>').join('')+'</trkseg></trk></gpx>'
@@ -186,6 +190,9 @@ function sharePin(){
 }
 function testPoint(){
  show('Fresh GPS test','<p id="fresh">Waiting for a new Google location reading…</p><small>Checks this pin on your phone. WhatsApp may use a different reading. No message is sent.</small>')
+ const android=document.createElement('p')
+ android.textContent=state.providers||'Checking Android providers…'
+ $('panel').prepend(android)
  const label=$('fresh')
  setTimeout(()=>{if(label.isConnected&&label.textContent.startsWith('Waiting'))label.textContent='No response. Check Play services and retry.'},14000)
  call('testPoint')

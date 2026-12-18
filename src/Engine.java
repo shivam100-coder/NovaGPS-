@@ -8,14 +8,14 @@ import org.json.*;
 public class Engine extends Service {
     static Engine active;
     static String error="";
-    LocationManager manager;
+    Providers providers;
     final FusedSession fused=new FusedSession();
     Handler handler=new Handler(Looper.getMainLooper());
     Track track;
     float speed,accuracy;
     double altitude;
     long last,end;
-    boolean paused,installed;
+    boolean paused;
     static final String GPS="gps";
     public IBinder onBind(Intent i){return null;}
     public int onStartCommand(Intent i,int flags,int id){
@@ -41,10 +41,8 @@ public class Engine extends Service {
             startForeground(7,new Notification.Builder(this,"session").setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .setContentTitle("NovaGPS • Mock GPS active").setContentText("Tap to manage your test session").setOngoing(true)
                 .setContentIntent(open).addAction(android.R.drawable.ic_delete,"Stop",stop).build());
-            manager=getSystemService(LocationManager.class);
-            manager.addTestProvider(GPS,false,true,false,false,true,true,true,Criteria.POWER_HIGH,Criteria.ACCURACY_FINE);
-            installed=true;
-            manager.setTestProviderEnabled(GPS,true);
+            providers=new Providers(getSystemService(LocationManager.class));
+            providers.start(data.optBoolean("multi",true));
             active=this;
             if(data.optBoolean("google",true))fused.start(this);
             tick.run();
@@ -66,7 +64,7 @@ public class Engine extends Service {
             l.setSpeed(paused||track.done||track.points.length==1?0:speed);
             l.setBearing((float)track.bearing);
             l.setTime(System.currentTimeMillis()); l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
-            manager.setTestProviderLocation(GPS,l);
+            providers.publish(l);
             fused.update(l);
             handler.postDelayed(this,750);
         }catch(Exception e){fail(e);}
@@ -74,7 +72,7 @@ public class Engine extends Service {
     public void onDestroy(){
         handler.removeCallbacks(tick);
         fused.close();
-        if(installed)try{manager.removeTestProvider(GPS);}catch(Exception ignored){}
+        if(providers!=null && !providers.close())error="Reset incomplete. Clear the mock app selection in Developer options.";
         active=null;
         stopForeground(true);super.onDestroy();
     }

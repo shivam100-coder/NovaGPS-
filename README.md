@@ -36,3 +36,18 @@ Tap Share pin, check the coordinates and choose WhatsApp or WhatsApp Business. T
 For a device check, start a stationary single pin, grant precise location and tap Test GPS. It requests a fresh Google fused reading, rejects non-mock readings and compares distance against a 5 m threshold. This cannot determine which location another app will use. Avoid sharing your actual current or live location if you want to share only the selected map point.
 
 Run the pin test with `javac -d out src/Pin.java tests/PinTest.java && java -ea -cp out PinTest`. After building, run `python tests/ui.py` with Playwright and Chromium installed. Set CHROME to a custom Chromium executable if needed. The UI test simulates the native bridge and does not contact WhatsApp.
+
+## 1.3 • Android provider checks
+
+Android Network + Fused is enabled by default alongside GPS. The Google Play services option is independent. Only enable simulation on a device where you want other apps to see mock coordinates. Each Android test channel uses the same point and timestamps. Stop removes installed test providers and requests that Google mock mode end. Check real navigation after stopping.
+
+The status line compares each last known Android reading every 1.5 seconds. Match requires a mock reading within 5 m and 2.5 seconds of the submitted point. Moving quickly or using approximate location can produce mismatches. Stale, Different, Non-mock and Unavailable mean that channel could not confirm the latest point. If in doubt, do not share a current or live location. A match does not guarantee what an independent app receives.
+
+For an on-device check use a single stationary pin, wait for status and tap Test GPS. Compare the result with a separate map preview without sending a message. Stop and verify the phone returns to real location. No messaging app is controlled by NovaGPS.
+
+Local test doubles exercise Android provider lifecycle, matching, stale and non-mock readings, partial failure and cleanup. Run from the project root with a JDK.
+
+```sh
+javac -d out/testclasses src/Providers.java tests/sim/*.java
+java -ea -cp out/testclasses in.novacraft.novagps.ProviderTest
+```

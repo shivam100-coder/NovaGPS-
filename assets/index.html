@@ -26,7 +26,7 @@ dialog::backdrop{background:#061323ad}h3{margin:0;font-size:20px}#panel>button{d
 <button id="center" onclick="fit()">◎ Focus</button><div id="pad" hidden>✥</div></main>
 <section>
 <div class="row" id="modes"><button class="grow" id="pin" onclick="mode(false)">Single pin</button><button class="grow" id="route" onclick="mode(true)">Route</button><button onclick="undo()" id="undo">Undo</button><button onclick="savePlace()">Save</button></div>
-<div class="row"><div class="grow" id="coords"></div><button id="share" onclick="sharePin()">Share pin</button></div><small id="hint"></small><div id="googleState"></div>
+<div class="row"><div class="grow" id="coords"></div><button id="share" onclick="sharePin()">Share pin</button></div><small id="hint"></small><small id="providers" style="display:block;margin-bottom:4px"></small><div id="googleState"></div>
 <div class="row"><button hidden id="testPoint" onclick="testPoint()">Test GPS</button><button id="options" onclick="options()">Settings</button><button class="primary grow" id="start" onclick="begin()">▶ Start GPS</button></div>
 </section>
 <dialog id="sheet"><div class="row"><h3 class="grow" id="heading"></h3><button onclick="dismiss()">✕</button></div><div id="panel"></div><p id="note"></p></dialog><div hidden id="toast"></div>

@@ -21,15 +21,16 @@ with sync_playwright() as p:
   assert page.evaluate('cfg.points.length')==2
   page.click('#options');page.get_by_text('Drive',exact=True).click();page.get_by_text('Apply settings').click()
   assert page.evaluate('cfg.speed')==50
-  page.click('#start');page.evaluate('Phone.st={pos:[26.91,75.78],fused:"Accepted • Mock verified"};Phone.poll()');page.click('#options')
+  page.click('#start');page.evaluate('Phone.st={pos:[26.91,75.78],providers:"GPS Match · Network Match · Fused Match",fused:"Accepted • Mock verified"};Phone.poll()');page.click('#options')
   assert 'Mock verified' in page.inner_text('#googleState')
+  assert "Network Match" in page.inner_text("#providers")
   page.click('#start');page.evaluate('Phone.st=null;Phone.poll()')
   page.evaluate('exportGpx();loadGpx(Phone.export)')
   assert page.evaluate('cfg.points.length')==2
   page.get_by_text('Save',exact=True).click();page.fill('#name','test');page.get_by_text('Save to device').click()
   page.evaluate('library()');assert 'test' in page.inner_text('#panel')
   page.evaluate('dismiss();setup();Phone.poll()')
-  page.evaluate('dismiss();cfg.route=false;cfg.points=[cfg.points[0]];draw();begin();Phone.st={pos:[26.91,75.78],fused:"Accepted • Mock verified"};Phone.poll()')
+  page.evaluate('dismiss();cfg.route=false;cfg.points=[cfg.points[0]];draw();begin();Phone.st={pos:[26.91,75.78],providers:"GPS Match · Network Match · Fused Match",fused:"Accepted • Mock verified"};Phone.poll()')
   page.click('#testPoint')
   assert page.evaluate("Phone.testPoint===''")
   page.evaluate("testResult('Fresh mock match')")
