@@ -39,6 +39,9 @@ function draw(){
  render()
 }
 function render(){
+ const g=$('googleState')
+ g.textContent=live?(cfg.google===false?'Google mock mode off':'Google • '+(state.fused||'Connecting…')):(cfg.google===false?'GPS only':'GPS + Google Play services')
+ g.className=live && !g.textContent.includes('Mock verified')?'warn':''
  $('modes').hidden=live;$('pad').hidden=!live||cfg.route
  $('setup').textContent=live?'● Live':state.loc&&state.gps&&state.mock?'✓ Ready':'Setup'
  $('coords').textContent=fmt(live?state.pos:cfg.points[cfg.points.length-1])
@@ -67,7 +70,7 @@ function statusUpdate(raw){
  render()
 }
 function setup(){
- show('Device setup','<p>NovaGPS uses Android’s test GPS provider. Other apps may receive simulated coordinates until you stop. Location access enables the foreground service. Notifications provide a Stop shortcut.</p>')
+ show('Device setup','<p>NovaGPS uses Android’s test GPS provider. Other apps using GPS or Google Play services may receive simulated coordinates until you stop. Location access enables the foreground service. Notifications provide a Stop shortcut.</p>')
  for(let [key,name] of Object.entries({loc:'Location access',notify:'Notifications (optional)',gps:'Device location',mock:'Mock location app'})){
   $('panel').insertAdjacentHTML('beforeend','<div class="row"><div class="grow">'+name+'</div><button id="allow'+key+'">Open</button></div>')
   $('allow'+key).onclick=()=>{if(!state[key])call(key)}
@@ -101,14 +104,15 @@ function options(){
  const fields={speed:['Speed (km/h)',0.1,350],accuracy:['Accuracy (m)',1,5000],altitude:['Altitude (m)',-500,12000],timer:['Auto-stop (minutes, 0 = off)',0,1440]}
  for(let [key,[name,min,max]] of Object.entries(fields))$('panel').insertAdjacentHTML('beforeend','<label>'+name+'<input id="'+key+'" type="number" step="'+(key==='timer'?1:'any')+'" required min="'+min+'" max="'+max+'" value="'+cfg[key]+'"></label>')
  $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="repeat" '+(cfg.loop?'checked':'')+'> Loop route back to start</label>')
+ $('panel').insertAdjacentHTML('beforeend','<label><input type="checkbox" id="googleMode" '+(cfg.google!==false?'checked':'')+'> Google Play services mock mode</label><small>Affects other apps using fused location until you stop. Mock verified means Google returned a matching mock point. Other apps can ignore it.</small>')
  item('Apply settings',()=>{
   for(let k in fields)if(!$(k).checkValidity())return notice(fields[k].join(' • '))
   for(let k in fields)cfg[k]=Number($(k).value)
-  cfg.loop=$('repeat').checked;dismiss();draw()
+  cfg.google=$('googleMode').checked;cfg.loop=$('repeat').checked;dismiss();draw()
  })
  item('Import GPX',()=>{dismiss();call('import')})
  item('Export current GPX',exportGpx)
- item('About NovaGPS',()=>show('NovaGPS 1.0','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
+ item('About NovaGPS',()=>show('NovaGPS 1.1','<p>Developed by Novacraft Technology for authorized GPS testing. Routes use straight lines between points. Map tiles are fetched from OpenStreetMap. Searches use Android Geocoder. Saves and history stay on this device.</p><h4>Leaflet license</h4><div id="license"></div>')||fetch('LICENSE').then(r=>r.text()).then(t=>$('license').textContent=t))
 }
 function exportGpx(){
  const xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="NovaGPS" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+cfg.points.map(([a,b])=>'<trkpt lat="'+a+'" lon="'+b+'"/>').join('')+'</trkseg></trk></gpx>'

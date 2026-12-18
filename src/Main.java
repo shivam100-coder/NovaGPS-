@@ -27,7 +27,7 @@ public class Main extends Activity {
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.0 (github.com/shivam100-coder/NovaGPS-)");
+        s.setUserAgentString(s.getUserAgentString()+" NovaGPS/1.1 (github.com/shivam100-coder/NovaGPS-)");
         web.addJavascriptInterface(new Bridge(),"Phone");
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
@@ -60,7 +60,7 @@ public class Main extends Activity {
             try{
                 JSONObject o=new JSONObject().put("mock",mock()).put("gps",gps()).put("loc",granted(ACCESS_FINE_LOCATION)||granted(ACCESS_COARSE_LOCATION)).put("notify",notif());
                 Engine e=Engine.active;
-                if(e!=null)o.put("pos",new JSONArray().put(e.track.lat).put(e.track.lon)).put("paused",e.paused).put("done",e.track.done).put("left",e.end==0?0:Math.max(1,(e.end-SystemClock.elapsedRealtime())/1000));
+                if(e!=null)o.put("fused",e.fused.label()).put("pos",new JSONArray().put(e.track.lat).put(e.track.lon)).put("paused",e.paused).put("done",e.track.done).put("left",e.end==0?0:Math.max(1,(e.end-SystemClock.elapsedRealtime())/1000));
                 send("statusUpdate",o.toString());
                 if(!Engine.error.isEmpty()){msg(Engine.error);Engine.error="";}
             }catch(Exception ex){msg("Check Android settings");}

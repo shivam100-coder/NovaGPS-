@@ -12,7 +12,12 @@ Android GPS test utility by Novacraft Technology. Android 8+ with an updated And
 
 ## Scope and privacy
 
-For authorized tests. Android marks test locations as mock. Other apps may receive these coordinates, ignore them or use a different provider. Only the GPS provider is simulated. This does not change IP location or directly override Google Play Services. Verify on your device before relying on results. Android may suspend updates during sleep.
+For authorized tests. Android marks test locations as mock. Other apps may receive these coordinates, ignore them or use a different provider. Version 1.1 adds Google Play services fused mock mode, enabled by default in Settings. All apps using this provider can be affected. Stop the simulation before using navigation or sharing real locations. This does not change IP location.
+
+- **Accepted** means Google acknowledged a mock update.
+- **Mock verified** means the last check returned a mock point with a matching timestamp or newer and within the configured accuracy (minimum tolerance 5 m). This is checked about every three seconds, not a guarantee of what any particular app receives.
+- **Readback unconfirmed** can occur with approximate location access or a stale reading. Check precise location permission and Google Play services. Avoid sharing your location if you are unsure which position is being sent.
+- **Unavailable** indicates Google mock mode was not enabled. The GPS test provider runs independently. Stop GPS and retry setup. If a reset fails, remove NovaGPS as the selected mock app in Developer options. Verify on your device before relying on results. Android may suspend updates during sleep.
 
 Routes interpolate between waypoints without road snapping. At the destination the last position is held until stopped. Loop connects the last point to the first. GPX import merges track segments, supports 10,000 points up to 3 MB, and replaces the draft. Save existing work first.
 
@@ -20,6 +25,6 @@ Map tiles use [OpenStreetMap](https://www.openstreetmap.org/copyright) and share
 
 ## Build a test APK
 
-Linux with JDK 17+, Android SDK platform 36, build tools 35.0.0, zip, curl, tar and ANDROID_HOME set. Run `bash build.sh`. The script checks the Leaflet 1.9.4 archive hash, bundles its BSD license and creates a development key under out/. Keep the key private. For distribution use a separate protected signing key. Output is out/NovaGPS.apk. Different keys require uninstalling the old version first, which deletes app data.
+Linux with JDK 17+, Android SDK platform 36, build tools 35.0.0, zip, unzip, curl, tar and ANDROID_HOME set. Run `bash build.sh`. Dependencies are fetched from Google Maven and Maven Central and verified against dependencies.sha256. The script checks the Leaflet 1.9.4 archive hash, bundles its BSD license and creates a development key under out/. Keep the key private. For distribution use a separate protected signing key. Output is out/NovaGPS.apk. Different keys require uninstalling the old version first, which deletes app data.
 
 Run route tests with `javac -d out src/Track.java tests/TrackTest.java && java -ea -cp out TrackTest`.

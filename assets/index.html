@@ -18,7 +18,7 @@ dialog::backdrop{background:#061323ad}h3{margin:0;font-size:20px}#panel>button{d
 #toast{position:fixed;bottom:22%;left:6%;width:88%;background:#28405a;color:white;padding:14px;border-radius:15px;z-index:3000;pointer-events:none}
 [hidden]{display:none!important}#pad{position:absolute;right:12px;bottom:22px;z-index:1000;border-radius:50%;background:#09213bdf;height:112px;width:112px;touch-action:none;display:grid;place-items:center;font-size:24px;color:var(--mint);border:2px solid #ffffff66}
 @media(orientation:landscape) and (max-height:500px){body{display:grid;grid-template-columns:55% 45%;grid-template-rows:auto 1fr}main{grid-row:1/3}section{max-height:none}header{padding:6px 12px}}
-</style></head>
+#googleState{font-size:13px;color:#64f2c4;margin-bottom:12px}#googleState:empty{display:none}#googleState.warn{color:#ffcc88}</style></head>
 <body>
 <header><svg viewBox="0 0 32 32"><path fill="#64f2c4" d="M16 1L31 31 16 23 1 31Z"/><path fill="#17ad98" d="M16 1L31 31 16 23Z"/></svg><div class="grow">Nova<span>GPS</span></div><button id="setup" onclick="setup()">Setup</button><button onclick="library()">Saved</button></header>
 <main><div id="map"></div>
@@ -26,7 +26,7 @@ dialog::backdrop{background:#061323ad}h3{margin:0;font-size:20px}#panel>button{d
 <button id="center" onclick="fit()">◎ Focus</button><div id="pad" hidden>✥</div></main>
 <section>
 <div class="row" id="modes"><button class="grow" id="pin" onclick="mode(false)">Single pin</button><button class="grow" id="route" onclick="mode(true)">Route</button><button onclick="undo()" id="undo">Undo</button><button onclick="savePlace()">Save</button></div>
-<div id="coords"></div><small id="hint"></small>
+<div id="coords"></div><small id="hint"></small><div id="googleState"></div>
 <div class="row"><button id="options" onclick="options()">Settings</button><button class="primary grow" id="start" onclick="begin()">▶ Start GPS</button></div>
 </section>
 <dialog id="sheet"><div class="row"><h3 class="grow" id="heading"></h3><button onclick="dismiss()">✕</button></div><div id="panel"></div><p id="note"></p></dialog><div hidden id="toast"></div>

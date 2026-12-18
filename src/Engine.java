@@ -9,6 +9,7 @@ public class Engine extends Service {
     static Engine active;
     static String error="";
     LocationManager manager;
+    final FusedSession fused=new FusedSession();
     Handler handler=new Handler(Looper.getMainLooper());
     Track track;
     float speed,accuracy;
@@ -45,6 +46,7 @@ public class Engine extends Service {
             installed=true;
             manager.setTestProviderEnabled(GPS,true);
             active=this;
+            if(data.optBoolean("google",true))fused.start(this);
             tick.run();
         }catch(Exception ex){fail(ex);}
         return START_NOT_STICKY;
@@ -65,11 +67,13 @@ public class Engine extends Service {
             l.setBearing((float)track.bearing);
             l.setTime(System.currentTimeMillis()); l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
             manager.setTestProviderLocation(GPS,l);
+            fused.update(l);
             handler.postDelayed(this,750);
         }catch(Exception e){fail(e);}
     }};
     public void onDestroy(){
         handler.removeCallbacks(tick);
+        fused.close();
         if(installed)try{manager.removeTestProvider(GPS);}catch(Exception ignored){}
         active=null;
         stopForeground(true);super.onDestroy();
